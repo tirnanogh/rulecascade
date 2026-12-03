@@ -113,16 +113,16 @@ rules[0] 'magazines'.when.kind: unknown key 'exlude' (did you mean 'exclude'?)
 
 I wrote the first version of this at a previous job, to decide how long data was kept, per
 customer and per product, with exceptions on top of exceptions. It worked on pandas DataFrames and
-fit in about forty lines.
+fit in about fifty lines.
 
 This version was rewritten with Claude Code, from my original design. Things that changed:
 
 - **A bug the rewrite found:** the original read the key `exlude` instead of `exclude`, so
-  exclusions were silently ignored for years. Here every key is checked on load and a typo is an
+  exclusions were silently ignored. Here every key is checked on load and a typo is an
   error with a suggestion. That one is in the tests.
 - **Several conditions per rule** instead of one field per rule.
-- **`explain()` and the trail columns**: the question people always asked was "why does this row
-  get this value?", and the old version could not answer it.
+- **`explain()` and the trail columns**: they answer "why does this row get this value?", which
+  the old version could not.
 - **The engine works on plain rows**, and pandas and polars are optional layers on top.
 - **Strict typing from the first line**, my first project with it.
 
