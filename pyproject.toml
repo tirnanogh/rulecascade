@@ -1,0 +1,58 @@
+[project]
+name = "rulecascade"
+version = "0.1.0.dev0"
+description = "Nested YAML rules that set values on table rows, from general to specific, with an audit trail of which rule set what."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Florent Casanovas" }]
+requires-python = ">=3.12"
+dependencies = [
+    "pyyaml>=6.0",
+]
+keywords = ["rules", "rule-engine", "yaml", "configuration", "dataframe", "policy", "audit"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.400",
+    "pytest>=8.0",
+    "ruff>=0.8",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+# --- ruff: linter only, bug rules only ----------------------------------------
+# Rule: no `# noqa` in the code. If a rule needs silencing, remove it here.
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Bug patterns only: pyright strict covers unused and undefined names, and style is left to the author.
+select = [
+    "E7",  # bare except, `== None` / `== True`, lambda assignment...
+    "E9",  # syntax errors
+    "B",   # bugbear: mutable default arguments, loop variables in closures, raise without from...
+]
+
+# --- pyright: strict typing from the first line -----------------------------
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+
+# --- pytest ------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+xfail_strict = true

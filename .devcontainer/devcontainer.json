@@ -1,0 +1,35 @@
+{
+  "name": "rulecascade",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+
+  // Share the host's Claude Code config (login, settings, status line) with the container.
+  // Created first so the mount also works on machines that have never run Claude Code.
+  "initializeCommand": "mkdir -p ${localEnv:HOME}/.claude",
+  "mounts": [
+    "source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind",
+    // The container's .venv lives in a Docker volume over the project's .venv folder,
+    // so it never mixes with a .venv created on the host.
+    "source=rulecascade-venv,target=${containerWorkspaceFolder}/.venv,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+  },
+
+  "postCreateCommand": "sudo chown vscode .venv && uv sync",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "charliermarsh.ruff"
+      ]
+    }
+  }
+}
