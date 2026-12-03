@@ -19,8 +19,15 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+pandas = ["pandas>=2.2"]
+polars = ["polars>=1.0"]
+
 [dependency-groups]
 dev = [
+    "pandas>=2.2",
+    "pandas-stubs>=2.2",
+    "polars>=1.0",
     "pyright>=1.1.400",
     "pytest>=8.0",
     "ruff>=0.8",
