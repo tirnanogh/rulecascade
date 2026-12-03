@@ -15,7 +15,7 @@ def error(text: str) -> str:
 
 
 def test_misspelt_key_is_an_error_with_a_suggestion() -> None:
-    """The original engine read `exlude` and silently ignored `exclude`. Never again."""
+    """A typo must not turn a condition into one that quietly does nothing."""
     message = error("""
 rules:
   - name: magazines

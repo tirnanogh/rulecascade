@@ -117,9 +117,8 @@ fit in about fifty lines.
 
 This version was rewritten with Claude Code, from my original design. Things that changed:
 
-- **A bug the rewrite found:** the original read the key `exlude` instead of `exclude`, so
-  exclusions were silently ignored. Here every key is checked on load and a typo is an
-  error with a suggestion. That one is in the tests.
+- **Rule files are checked on load**: a misspelt key is an error with a suggestion, instead of
+  a condition that quietly does nothing.
 - **Several conditions per rule** instead of one field per rule.
 - **`explain()` and the trail columns**: they answer "why does this row get this value?", which
   the old version could not.
