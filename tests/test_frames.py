@@ -1,10 +1,9 @@
-"""The same library policy, applied to pandas and polars tables."""
+"""The same library policy, applied to a pandas table."""
 
 import pandas as pd
-import polars as pl
 
 from rulecascade import loads
-from rulecascade.frames import apply_pandas, apply_polars
+from rulecascade.frames import apply_pandas
 
 RULES = loads("""
 rules:
@@ -45,12 +44,3 @@ def test_pandas_trail_names_the_deciding_rule() -> None:
     assert result["note__rule"].isna().tolist() == [True, True, False]
     assert result["note__rule"].iloc[2] == "reference"
 
-
-def test_polars_gets_the_same_columns() -> None:
-    books  = pl.DataFrame({"title": ["A", "B", "C"], "kind": KINDS})
-    result = apply_polars(RULES, books, trail=True)
-
-    assert result["loan_weeks"].to_list() == [3, 1, 0]
-    assert result["note"].to_list() == [None, None, "reading room only"]
-    assert result["loan_weeks__rule"].to_list() == ["default", "magazines", "reference"]
-    assert result.columns == ["title", "kind", "loan_weeks", "loan_weeks__rule", "note", "note__rule"]

@@ -10,8 +10,8 @@ Nested rules, written in YAML, that set values on the rows of a table.
 
 ## Design decisions (keep them)
 
-- The core works on plain rows (`dict[str, object]`). pandas / polars support comes as thin
-  adapters on top, never as a hard dependency.
+- The core works on plain rows (`dict[str, object]`). pandas support comes as a thin
+  adapter on top, never as a hard dependency.
 - Rule files are validated into typed, frozen objects on load, with error messages that name the
   rule and the field. Unknown keys are errors (a misspelt key must never be silently ignored).
 

@@ -41,7 +41,7 @@ rules:
     apply: {keep_months: 1, storage: cold}
 ```
 
-On a table (pandas or polars), with the audit trail:
+On a pandas table, with the audit trail:
 
 ```python
 import pandas as pd
@@ -167,8 +167,8 @@ choices that came out of it.
 - **Every value can be explained.** `explain()` and the trail columns answer "why does this row
   get this value?", which the old version couldn't.
 - **Several conditions per rule**, instead of one field per rule.
-- **Plain rows first.** The engine works on lists of dicts, and pandas and polars are optional
-  layers on top.
+- **Plain rows first.** The engine works on lists of dicts, and pandas is an optional
+  layer on top.
 - **Plain types.** Claude used abstract types like `Mapping` and `Iterable` in the annotations.
   I asked for plain `dict` and `list`. Strict typing is useful, but not at the cost of what makes
   Python easy to read.

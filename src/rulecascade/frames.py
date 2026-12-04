@@ -1,13 +1,13 @@
-"""Running rules on DataFrames (pandas or polars), as thin layers over the row engine.
+"""Running rules on pandas DataFrames, as a thin layer over the row engine.
 
-Each table is turned into plain rows, the rules run on them exactly as on any other rows, and the
+The table is turned into plain rows, the rules run on them exactly as on any other rows, and the
 decided values come back as columns. With `trail=True`, every decided column also gets a
 `<column>__rule` column naming the rule that set it: the audit trail, inside the table.
 
     from rulecascade.frames import apply_pandas
     datasets = apply_pandas(rules, datasets, trail=True)
 
-pandas and polars are optional: install the `pandas` or `polars` extra."""
+pandas is optional: install the `pandas` extra."""
 
 from typing import TYPE_CHECKING
 
@@ -16,7 +16,6 @@ from rulecascade.model import Row, RuleSet
 
 if TYPE_CHECKING:
     import pandas as pd
-    import polars as pl
 
 TRAIL_SUFFIX = "__rule"
 
@@ -32,15 +31,6 @@ def apply_pandas(ruleset: RuleSet, frame: "pd.DataFrame", trail: bool = False) -
     for name, values in columns.items():
         result[name] = pd.Series(values, index=frame.index, dtype="object").infer_objects()
     return result
-
-
-def apply_polars(ruleset: RuleSet, frame: "pl.DataFrame", trail: bool = False) -> "pl.DataFrame":
-    """A copy of `frame` with the values the rules decided as columns. Rows no rule touched get null."""
-
-    import polars as pl
-
-    columns = _decided_columns(ruleset, frame.to_dicts(), trail)
-    return frame.with_columns([pl.Series(name, values, strict=False) for name, values in columns.items()])
 
 
 def _decided_columns(ruleset: RuleSet, rows: list[Row], trail: bool) -> dict[str, list[object]]:
