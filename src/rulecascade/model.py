@@ -14,8 +14,7 @@ A rule file looks like this::
             apply: {loan_weeks: 4}
 
 Every key is checked on load: a misspelt key is an error that names the rule, not a condition
-that silently does nothing.
-"""
+that silently does nothing."""
 
 import difflib
 import re
@@ -95,11 +94,13 @@ class RuleSet:
 
 def load(path: str | Path) -> RuleSet:
     """Load and validate a YAML rule file."""
+
     return loads(Path(path).read_text(encoding="utf-8"))
 
 
 def loads(text: str) -> RuleSet:
     """Load and validate rules from YAML text."""
+
     data: object = yaml.safe_load(text)
     top          = _mapping(data, "file")
     _check_keys(top, FILE_KEYS, "file")
@@ -166,8 +167,8 @@ def _patterns(data: object, where: str) -> tuple[re.Pattern[str], ...]:
 
 
 # YAML gives untyped data. `isinstance(x, dict)` alone would make it `dict[Unknown, Unknown]`,
-# which strict typing refuses; these two say what we really know: containers of plain objects.
-# (TypeGuard narrows only inside a positive `if`; Python 3.13's TypeIs would also narrow the `else`.)
+# which strict typing refuses. These two say what we really know, containers of plain objects.
+# (TypeGuard narrows only inside a positive `if`. Python 3.13's TypeIs would also narrow the `else`.)
 def _is_dict(data: object) -> TypeGuard[dict[object, object]]:
     return isinstance(data, dict)
 

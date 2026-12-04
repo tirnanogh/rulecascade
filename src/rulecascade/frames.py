@@ -5,10 +5,9 @@ decided values come back as columns. With `trail=True`, every decided column als
 `<column>__rule` column naming the rule that set it: the audit trail, inside the table.
 
     from rulecascade.frames import apply_pandas
-    loans = apply_pandas(rules, books, trail=True)
+    datasets = apply_pandas(rules, datasets, trail=True)
 
-pandas and polars are optional: install the `pandas` or `polars` extra.
-"""
+pandas and polars are optional: install the `pandas` or `polars` extra."""
 
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
@@ -25,6 +24,7 @@ TRAIL_SUFFIX = "__rule"
 
 def apply_pandas(ruleset: RuleSet, frame: "pd.DataFrame", trail: bool = False) -> "pd.DataFrame":
     """A copy of `frame` with the values the rules decided as columns. Rows no rule touched are missing (NaN/None)."""
+
     import pandas as pd
 
     rows     = [{str(key): value for key, value in row.items()} for row in frame.to_dict("records")]
@@ -37,6 +37,7 @@ def apply_pandas(ruleset: RuleSet, frame: "pd.DataFrame", trail: bool = False) -
 
 def apply_polars(ruleset: RuleSet, frame: "pl.DataFrame", trail: bool = False) -> "pl.DataFrame":
     """A copy of `frame` with the values the rules decided as columns. Rows no rule touched get null."""
+
     import polars as pl
 
     columns = _decided_columns(ruleset, frame.to_dicts(), trail)
@@ -45,6 +46,7 @@ def apply_polars(ruleset: RuleSet, frame: "pl.DataFrame", trail: bool = False) -
 
 def _decided_columns(ruleset: RuleSet, rows: Sequence[Row], trail: bool) -> dict[str, list[object]]:
     """Column name -> one value per row, for every field any rule set, in the order fields first appear."""
+
     outcomes: list[Outcome] = [evaluate(ruleset, row) for row in rows]
 
     fields: dict[str, None] = {}          # an ordered set
