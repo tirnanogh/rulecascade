@@ -19,9 +19,9 @@ def test_misspelt_key_is_an_error_with_a_suggestion() -> None:
     message = error("""
 rules:
   - name: magazines
-    when: {kind: {exlude: [comic]}}
+    when: {kind: {mach: [comic]}}
 """)
-    assert message == "rules[0] 'magazines'.when.kind: unknown key 'exlude' (did you mean 'exclude'?)"
+    assert message == "rules[0] 'magazines'.when.kind: unknown key 'mach' (did you mean 'match'?)"
 
 
 def test_unknown_rule_key_lists_the_allowed_ones_when_nothing_is_close() -> None:

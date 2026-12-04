@@ -129,7 +129,7 @@ ones, exactly as you would write the policy in words.
 **Mistakes are caught on load**, with the place they happened:
 
 ```
-rules[0] 'raw'.when.kind: unknown key 'exlude' (did you mean 'exclude'?)
+rules[0] 'raw'.when.kind: unknown key 'mach' (did you mean 'match'?)
 ```
 
 ## Compared with
