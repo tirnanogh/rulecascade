@@ -150,9 +150,8 @@ rules[0] 'raw'.when.kind: unknown key 'exlude' (did you mean 'exclude'?)
 
 The design is mine. I wrote the first version at a previous job, for the capacity forecasting
 notebooks. It decided how long data was kept, per customer and per product, with exceptions on
-top of exceptions. The default came from usage data, which showed data older than three months
-was viewed less than 1% of the time. Non-tech people edited the rules, and the notebook did the
-rest. It worked on pandas DataFrames and fit in under fifty lines.
+top of exceptions. Non-tech people edited the rules, and the notebook did the rest. It worked on
+pandas DataFrames and fit in under fifty lines.
 
 For this version, I set the direction and Claude Code wrote most of the code. These are the
 choices that came out of it.
@@ -169,9 +168,6 @@ choices that came out of it.
 - **Several conditions per rule**, instead of one field per rule.
 - **Plain rows first.** The engine works on lists of dicts, and pandas is an optional
   layer on top.
-- **Plain types.** Claude used abstract types like `Mapping` and `Iterable` in the annotations.
-  I asked for plain `dict` and `list`. Strict typing is useful, but not at the cost of what makes
-  Python easy to read.
 
 ## Development
 
