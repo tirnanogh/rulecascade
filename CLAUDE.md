@@ -41,8 +41,6 @@ All three must be clean.
 - **Comments**: few, but one above each step of an algorithm and above each dense line,
   saying in plain words what it does. Leave a blank line before each commented step.
 - **Docstrings** close with `"""` on the last line of text, then a blank line before the code.
-- **Prose** (comments, docstrings, docs, commits): no semicolons and no long dashes. Use full stops,
-  commas or new sentences.
 - **Plain types**: `dict`, `list` and `tuple` in annotations, not `Mapping`, `Sequence` or `Iterable`.
   Keep it simple even if a caller sometimes needs to annotate. `Callable` and `Iterator` are fine.
 - **ruff** is used as a linter only: no `# noqa`. If a rule is wrong for this project, discuss removing it from `pyproject.toml`.
