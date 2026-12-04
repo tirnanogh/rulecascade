@@ -132,23 +132,46 @@ ones, exactly as you would write the policy in words.
 rules[0] 'raw'.when.kind: unknown key 'exlude' (did you mean 'exclude'?)
 ```
 
-## How this was built
+## Compared with
+
+- **pandas `.loc` chains or `np.select`** do the same in code, which is fine for a developer.
+  rulecascade keeps the policy in a file someone else can read and edit, and says which rule set
+  each value.
+- **SQL `CASE`** works where the data lives. Nested exceptions become a long, ordered list of
+  `WHEN`s, and nothing records which one applied.
+- **Hiera or kustomize overlays** share the idea (a default, then overrides), for config files
+  along a fixed hierarchy. rulecascade applies it to table rows, with conditions on any field.
+- **Rule engines** like Drools or durable_rules chain decisions and come with their own language.
+  rulecascade only filters and sets values, so there's less to learn and less to get wrong.
+
+## How it was built
 
 <!-- DRAFT from real events, to rewrite in my own voice. -->
 
-I wrote the first version of this at a previous job, to decide how long data was kept, per
-customer and per product, with exceptions on top of exceptions. It worked on pandas DataFrames and
-fit in about fifty lines.
+The design is mine. I wrote the first version at a previous job, for the capacity forecasting
+notebooks. It decided how long data was kept, per customer and per product, with exceptions on
+top of exceptions. The default came from usage data, which showed data older than three months
+was viewed less than 1% of the time. Non-tech people edited the rules, and the notebook did the
+rest. It worked on pandas DataFrames and fit in under fifty lines.
 
-This version was rewritten with Claude Code, from my original design. Things that changed:
+For this version, I set the direction and Claude Code wrote most of the code. These are the
+choices that came out of it.
 
-- **Rule files are checked on load**: a misspelt key is an error with a suggestion, instead of
-  a condition that quietly does nothing.
-- **Several conditions per rule** instead of one field per rule.
-- **`explain()` and the trail columns**: they answer "why does this row get this value?", which
-  the old version could not.
-- **The engine works on plain rows**, and pandas and polars are optional layers on top.
-- **Strict typing from the first line**, my first project with it.
+- **The niche stays small.** Filtering and setting values, nothing else. No query language and
+  no chained decisions, because the people editing the rules aren't developers.
+- **A real example.** The first README used a made-up library loan policy. I asked for data
+  retention instead, my original use, because it speaks to forecasting and cost analysis.
+- **Mistakes are caught on load.** Claude proposed validating rule files into typed objects,
+  with a suggestion for a misspelt key, so a typo can't turn into a condition that quietly does
+  nothing.
+- **Every value can be explained.** `explain()` and the trail columns answer "why does this row
+  get this value?", which the old version couldn't.
+- **Several conditions per rule**, instead of one field per rule.
+- **Plain rows first.** The engine works on lists of dicts, and pandas and polars are optional
+  layers on top.
+- **Plain types.** Claude used abstract types like `Mapping` and `Iterable` in the annotations.
+  I asked for plain `dict` and `list`. Strict typing is useful, but not at the cost of what makes
+  Python easy to read.
 
 ## Development
 
