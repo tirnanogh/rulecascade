@@ -13,6 +13,9 @@ developer can read. Written as a flat lookup table, it repeats itself and nobody
 policy anymore. Written as a tree of rules, it reads like the policy it describes, and people
 who are not developers can review it.
 
+I built it so non-tech people could configure a notebook without touching the code. It only
+filters rows and sets values. No query language, no logic to learn.
+
 The idea is to harmonize by default and diverge with a reason. Each exception is a rule with a
 name, and the trail shows which one applied.
 
@@ -88,13 +91,22 @@ Anywhere a value has a default and exceptions that depend on several fields:
 - **Forecasting assumptions**, like a growth rate or sizing factor per segment, with overrides
 - **Service levels**, like a support tier or SLA per customer and product
 - **Ops defaults**, like alert thresholds or owners per environment and team
+- **Infra inventory**, like a backup policy, patch window or sizing per host, service or environment
+
+## When not to
+
+If filtering and setting values covers what you need, there's no reason to reach for something
+heavier. That's the niche. Beyond it:
+
+- **Joins, aggregations or real queries?** Use SQL or pandas.
+- **Logic that chains decisions** (one result feeding the next rule)? A full rule engine fits better.
 
 ## Rules
 
 | Key | Meaning |
 |---|---|
 | `name` | Required. Shows up in `explain()` and in the trail, as a path like `long contracts > debug`. |
-| `when` | Conditions, one per field; all must hold. A missing `when` selects every row. |
+| `when` | Conditions, one per field. All must hold. A missing `when` selects every row. |
 | `apply` | Values to set on the selected rows. |
 | `rules` | Child rules. They only see the rows their parent selected. |
 
