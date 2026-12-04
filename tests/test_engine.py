@@ -1,6 +1,7 @@
 """How rules decide values: a small library loan policy, built inside each test."""
 
 from rulecascade import apply, evaluate, explain, loads
+from rulecascade.model import Row
 
 LIBRARY = loads("""
 rules:
@@ -105,7 +106,7 @@ rules:
 
 
 def test_apply_returns_new_rows_and_leaves_input_untouched() -> None:
-    rows = [{"kind": "novel"}, {"kind": "reference", "title": "Atlas"}]
+    rows: list[Row] = [{"kind": "novel"}, {"kind": "reference", "title": "Atlas"}]
     out  = apply(LIBRARY, rows)
     assert out == [
         {"kind": "novel", "loan_weeks": 3, "renewable": True},

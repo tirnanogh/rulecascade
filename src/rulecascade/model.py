@@ -18,14 +18,13 @@ that silently does nothing."""
 
 import difflib
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeGuard
 
 import yaml
 
-type Row = Mapping[str, object]
+type Row = dict[str, object]
 """One row of a table: field name -> value."""
 
 FILE_KEYS      = ("rules",)
@@ -75,7 +74,7 @@ class Rule:
 
     name:       str
     conditions: tuple[Condition, ...]
-    apply:      Mapping[str, object]
+    apply:      dict[str, object]
     rules:      tuple["Rule", ...]
 
     def selects(self, row: Row) -> bool:
@@ -194,7 +193,7 @@ def _list(data: object, where: str) -> list[object]:
     raise RuleError(f"{where}: expected a list, got {type(data).__name__}")
 
 
-def _check_keys(raw: Mapping[str, object], allowed: tuple[str, ...], where: str) -> None:
+def _check_keys(raw: dict[str, object], allowed: tuple[str, ...], where: str) -> None:
     for key in raw:
         if key not in allowed:
             hint = difflib.get_close_matches(key, allowed, n=1)

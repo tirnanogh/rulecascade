@@ -9,7 +9,6 @@ decided values come back as columns. With `trail=True`, every decided column als
 
 pandas and polars are optional: install the `pandas` or `polars` extra."""
 
-from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from rulecascade.engine import Outcome, evaluate
@@ -44,7 +43,7 @@ def apply_polars(ruleset: RuleSet, frame: "pl.DataFrame", trail: bool = False) -
     return frame.with_columns([pl.Series(name, values, strict=False) for name, values in columns.items()])
 
 
-def _decided_columns(ruleset: RuleSet, rows: Sequence[Row], trail: bool) -> dict[str, list[object]]:
+def _decided_columns(ruleset: RuleSet, rows: list[Row], trail: bool) -> dict[str, list[object]]:
     """Column name -> one value per row, for every field any rule set, in the order fields first appear."""
 
     outcomes: list[Outcome] = [evaluate(ruleset, row) for row in rows]

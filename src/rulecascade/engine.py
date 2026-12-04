@@ -4,7 +4,6 @@ For each row the rules are walked depth first, in file order: a rule that select
 its values, then its child rules get their turn, then the next rule. So a later rule overrides an
 earlier one, and a child overrides its parent: specific beats general."""
 
-from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from rulecascade.model import Row, Rule, RuleSet
@@ -17,15 +16,15 @@ class Step:
     """One rule that selected the row, and the values it set."""
 
     rule: str                    # path from the top, e.g. "long contracts > debug"
-    sets: Mapping[str, object]
+    sets: dict[str, object]
 
 
 @dataclass(frozen=True, slots=True)
 class Outcome:
     """What the rules decided for one row."""
 
-    values:     Mapping[str, object]    # final value of each field set by a rule
-    decided_by: Mapping[str, str]       # field -> path of the rule that set the final value
+    values:     dict[str, object]       # final value of each field set by a rule
+    decided_by: dict[str, str]          # field -> path of the rule that set the final value
     steps:      tuple[Step, ...]        # every rule that selected the row, in order
 
 
@@ -47,7 +46,7 @@ def evaluate(ruleset: RuleSet, row: Row) -> Outcome:
     return Outcome(values=values, decided_by=decided_by, steps=tuple(steps))
 
 
-def apply(ruleset: RuleSet, rows: Iterable[Row]) -> list[dict[str, object]]:
+def apply(ruleset: RuleSet, rows: list[Row]) -> list[dict[str, object]]:
     """Return a copy of each row with the values the rules set. The input rows are not changed."""
 
     return [{**row, **evaluate(ruleset, row).values} for row in rows]
@@ -85,7 +84,7 @@ def explain(ruleset: RuleSet, row: Row) -> str:
     )
 
 
-def _walk(rules: Iterable[Rule], row: Row, parent: str, steps: list[Step]) -> None:
+def _walk(rules: tuple[Rule, ...], row: Row, parent: str, steps: list[Step]) -> None:
     """Depth first, in file order. A rule that rejects the row hides its children too."""
 
     for rule in rules:
