@@ -4,14 +4,24 @@ A rule file looks like this::
 
     rules:
       - name: default
-        apply: {loan_weeks: 3}
+        apply:
+          loan_weeks: 3
       - name: magazines
-        when: {kind: [magazine, comic]}          # a list is short for `include`
-        apply: {loan_weeks: 1}
+        when:
+          kind:
+            include:
+              - magazine
+              - comic
+        apply:
+          loan_weeks: 1
         rules:
           - name: staff
-            when: {borrower: {match: ["^staff-"]}}
-            apply: {loan_weeks: 4}
+            when:
+              borrower:
+                match:
+                  - "^staff-"
+            apply:
+              loan_weeks: 4
 
 Every key is checked on load: a misspelt key is an error that names the rule, not a condition
 that silently does nothing."""
@@ -22,12 +32,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeGuard
 
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
 import yaml
 
-type Row = dict[str, object]
-"""One row of a table: field name -> value."""
+type Positions = npt.NDArray[np.intp]
+"""Row positions in a frame (0 for the first row), like `iloc` takes them."""
 
-FILE_KEYS      = ("rules",)
+type Mask = npt.NDArray[np.bool_]
+"""One True/False per row position: whether a condition or rule selects it."""
+
+type Columns = dict[str, npt.NDArray[np.object_]]
+"""The columns the rules write: column name -> one value per row."""
+
+FILE_KEYS      = ("chain", "rules")
 RULE_KEYS      = ("name", "when", "apply", "rules")
 CONDITION_KEYS = ("include", "exclude", "match", "match_not")
 
@@ -38,7 +57,7 @@ class RuleError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class Condition:
-    """A test on one field of a row. All the lists given must agree for the condition to hold."""
+    """A test on one column. All the lists given must agree for a row to be selected."""
 
     field:     str
     include:   tuple[object, ...]          = ()
@@ -46,26 +65,37 @@ class Condition:
     match:     tuple[re.Pattern[str], ...] = ()
     match_not: tuple[re.Pattern[str], ...] = ()
 
-    def holds(self, row: Row) -> bool:
-        value = row.get(self.field)
+    def mask(self, frame: pd.DataFrame, rows: Positions, written: Columns) -> Mask:
+        """Which of `rows` (positions in `frame`) the condition selects.
 
-        if self.include and value not in self.include:
-            return False
-        if self.exclude and value in self.exclude:
-            return False
+        Only this condition's column is read, for those rows. If the rules already wrote that
+        column (`written`, when chaining), it's read from there instead of from the frame. A column
+        found in neither counts as empty."""
+
+        if self.field in written:
+            values = pd.Series(written[self.field][rows], dtype=object)
+        elif self.field in frame.columns:
+            values = frame[self.field].iloc[rows]
+        else:
+            values = pd.Series([None] * len(rows), dtype=object)
+
+        keep = np.ones(len(rows), dtype=np.bool_)
+        if self.include:
+            keep &= values.isin(self.include).to_numpy()
+        if self.exclude:
+            keep &= ~values.isin(self.exclude).to_numpy()
 
         # Regex conditions only apply to values that exist: a missing value matches nothing,
         # and does not count as "not matching" either.
         if self.match or self.match_not:
-            if value is None:
-                return False
-            text = str(value)
-            if self.match and not any(p.search(text) for p in self.match):
-                return False
-            if any(p.search(text) for p in self.match_not):
-                return False
+            text  = values.astype(str)
+            keep &= values.notna().to_numpy()
+            if self.match:
+                keep &= _any_match(text, self.match)
+            if self.match_not:
+                keep &= ~_any_match(text, self.match_not)
 
-        return True
+        return keep
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,15 +107,33 @@ class Rule:
     apply:      dict[str, object]
     rules:      tuple["Rule", ...]
 
-    def selects(self, row: Row) -> bool:
-        return all(c.holds(row) for c in self.conditions)
+    def mask(self, frame: pd.DataFrame, rows: Positions, written: Columns) -> Mask:
+        """Which of `rows` (positions in `frame`) the rule selects: all its conditions must agree."""
+
+        keep = np.ones(len(rows), dtype=np.bool_)
+        for condition in self.conditions:
+            keep &= condition.mask(frame, rows, written)
+        return keep
+
+
+def _any_match(text: "pd.Series[str]", patterns: tuple[re.Pattern[str], ...]) -> Mask:
+    """Rows whose text contains a match for at least one of the patterns."""
+
+    hits = np.zeros(len(text), dtype=np.bool_)
+    for pattern in patterns:
+        hits |= text.str.contains(pattern).to_numpy(dtype=np.bool_)
+    return hits
 
 
 @dataclass(frozen=True, slots=True)
 class RuleSet:
-    """The top-level rules of a file, in order: later rules win over earlier ones."""
+    """The top-level rules of a file, in order: later rules win over earlier ones.
+
+    With `chain`, conditions see the values earlier rules set, so a rule can use a label another
+    rule gave (e.g. `contract: long`) instead of repeating the list behind it."""
 
     rules: tuple[Rule, ...]
+    chain: bool = False
 
 
 # --- loading ---------------------------------------------------------------------------------
@@ -103,7 +151,12 @@ def loads(text: str) -> RuleSet:
     data: object = yaml.safe_load(text)
     top          = _mapping(data, "file")
     _check_keys(top, FILE_KEYS, "file")
-    return RuleSet(rules=_rules(top.get("rules"), "rules"))
+
+    chain = top.get("chain", False)
+    if not isinstance(chain, bool):
+        raise RuleError(f"chain: expected true or false, got {chain!r}")
+
+    return RuleSet(rules=_rules(top.get("rules"), "rules"), chain=chain)
 
 
 def _rules(data: object, where: str) -> tuple[Rule, ...]:
@@ -124,6 +177,11 @@ def _rule(data: object, where: str) -> Rule:
     when  = _mapping(raw.get("when", {}), f"{where}.when")
     apply = _mapping(raw.get("apply", {}), f"{where}.apply")
 
+    # A value goes into one cell of the table, so it can't be a list or a mapping.
+    for key, value in apply.items():
+        if _is_list(value) or _is_dict(value):
+            raise RuleError(f"{where}.apply.{key}: expected a single value (text, number, true/false), got {type(value).__name__}")
+
     return Rule(
         name       = name,
         conditions = tuple(_condition(field, spec, f"{where}.when.{field}") for field, spec in when.items()),
@@ -133,11 +191,9 @@ def _rule(data: object, where: str) -> Rule:
 
 
 def _condition(field: str, spec: object, where: str) -> Condition:
-    # Shorthands: `kind: [magazine, comic]` and `kind: magazine` both mean `include`.
-    if _is_list(spec):
-        return Condition(field=field, include=tuple(spec))
+    # No shorthand for `include`: a bare value or list gets a hint instead of a guess.
     if not _is_dict(spec):
-        return Condition(field=field, include=(spec,))
+        raise RuleError(f"{where}: expected one of {', '.join(CONDITION_KEYS)} with a list under it, got {spec!r}")
 
     raw = _mapping(spec, where)
     _check_keys(raw, CONDITION_KEYS, where)

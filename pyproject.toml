@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Florent Casanovas" }]
 requires-python = ">=3.12"
 dependencies = [
+    "pandas>=2.2",
     "pyyaml>=6.0",
 ]
 keywords = ["rules", "rule-engine", "yaml", "configuration", "dataframe", "policy", "audit"]
@@ -19,12 +20,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 
-[project.optional-dependencies]
-pandas = ["pandas>=2.2"]
-
 [dependency-groups]
 dev = [
-    "pandas>=2.2",
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "nbconvert>=7.17.2",
     "pandas-stubs>=2.2",
     "pyright>=1.1.400",
     "pytest>=8.0",
@@ -53,6 +53,7 @@ select = [
 # --- pyright: strict typing from the first line -----------------------------
 [tool.pyright]
 include = ["src", "tests"]
+ignore = ["examples"]           # the example notebook is for readers, kept simple rather than typed
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 

@@ -6,12 +6,19 @@ Nested rules, written in YAML, that set values on the rows of a table.
   `match` regexes, `match_not`), then `apply` sets values on them.
 - Child `rules` only see the rows their parent selected, and narrow them further.
 - Rules run in order, so a later or deeper rule overrides earlier ones: specific beats general.
-- `explain()` tells, for each row and value, which rule set it (audit trail).
+- The trail (`trail=True`) adds a `<field>__rule` value next to each value set, naming the rule
+  that set it by its full path (audit trail).
+- Conditions read the rows as they came in: a value set by a rule never feeds another rule.
+  Only a file with `chain: true` lets conditions read values earlier rules set (to name a group
+  once instead of repeating a list). Off by default.
+- The engine runs rule by rule on sets of rows (each child only sees its parent's rows), and logs
+  how many rows each rule picked at debug level.
 
 ## Design decisions (keep them)
 
-- The core works on plain rows (`dict[str, object]`). pandas support comes as a thin
-  adapter on top, never as a hard dependency.
+- pandas only: rules run on a DataFrame, like the author's original. Conditions are column masks
+  (`isin`, `str.contains`) read only for the rows the parent picked. Never convert the table to
+  Python rows: tables can have millions of rows.
 - Rule files are validated into typed, frozen objects on load, with error messages that name the
   rule and the field. Unknown keys are errors (a misspelt key must never be silently ignored).
 

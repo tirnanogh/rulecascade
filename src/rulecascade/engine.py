@@ -1,97 +1,76 @@
-"""Running rules on rows, and explaining the result.
+"""Running rules on a pandas DataFrame.
 
-For each row the rules are walked depth first, in file order: a rule that selects the row sets
-its values, then its child rules get their turn, then the next rule. So a later rule overrides an
-earlier one, and a child overrides its parent: specific beats general."""
+The rules run one at a time, in file order, on a set of rows. Each rule keeps the rows of its
+parent that it selects, sets its values on them, and hands only those rows to its children. So a
+later rule overrides an earlier one, and a child overrides its parent: specific beats general.
 
-from dataclasses import dataclass
+Conditions read the frame as it came in, so a value set by a rule never feeds another rule,
+unless the file says `chain: true`. Then conditions read the values earlier rules set.
 
-from rulecascade.model import Row, Rule, RuleSet
+Each rule logs how many rows it picked, at debug level, under the `rulecascade` logger."""
 
-PATH_SEPARATOR = " > "
+import logging
 
+import numpy as np
+import numpy.typing as npt
+import pandas as pd
 
-@dataclass(frozen=True, slots=True)
-class Step:
-    """One rule that selected the row, and the values it set."""
+from rulecascade.model import Columns, Positions, Rule, RuleSet
 
-    rule: str                    # path from the top, e.g. "long contracts > debug"
-    sets: dict[str, object]
+PATH_SEPARATOR = "|"
+TRAIL_SUFFIX   = "__rule"
 
-
-@dataclass(frozen=True, slots=True)
-class Outcome:
-    """What the rules decided for one row."""
-
-    values:     dict[str, object]       # final value of each field set by a rule
-    decided_by: dict[str, str]          # field -> path of the rule that set the final value
-    steps:      tuple[Step, ...]        # every rule that selected the row, in order
+log = logging.getLogger("rulecascade")
 
 
-def evaluate(ruleset: RuleSet, row: Row) -> Outcome:
-    """What the rules decide for one row, with every rule that selected it."""
+def apply(ruleset: RuleSet, frame: pd.DataFrame, trail: bool = False) -> pd.DataFrame:
+    """A copy of `frame` with the values the rules set, as columns. The input frame is not changed.
 
-    # Collect, in order, every rule that selects the row.
-    steps: list[Step] = []
-    _walk(ruleset.rules, row, "", steps)
+    With `trail`, each column set by the rules gets a `<column>__rule` column next to it, naming
+    the rule that set each value by its full path, e.g. `long contracts|debug`. Rows no rule
+    touched are left empty (NaN)."""
 
-    # Replay their values in that order, so the last rule to set a field wins.
-    values:     dict[str, object] = {}
-    decided_by: dict[str, str]    = {}
-    for step in steps:
-        for field, value in step.sets.items():
-            values[field]     = value
-            decided_by[field] = step.rule
+    # Run the cascade on every row, writing into separate columns.
+    columns: Columns = {}
+    _cascade(ruleset.rules, frame, np.arange(len(frame)), "", columns, trail, ruleset.chain)
 
-    return Outcome(values=values, decided_by=decided_by, steps=tuple(steps))
-
-
-def apply(ruleset: RuleSet, rows: list[Row]) -> list[dict[str, object]]:
-    """Return a copy of each row with the values the rules set. The input rows are not changed."""
-
-    return [{**row, **evaluate(ruleset, row).values} for row in rows]
+    # Add them to a copy of the frame, with the narrowest type that fits (3 stays an int).
+    result = frame.copy()
+    for name, values in columns.items():
+        result[name] = pd.Series(values, index=frame.index).infer_objects()
+    return result
 
 
-def explain(ruleset: RuleSet, row: Row) -> str:
-    """A readable account of which rules selected the row and which value won.
-
-    Example::
-
-        default                 keep_months = 3    (overridden)
-        default                 storage = 'hot'
-        long contracts          keep_months = 12   (overridden)
-        long contracts > debug  keep_months = 3"""
-
-    outcome = evaluate(ruleset, row)
-    if not outcome.steps:
-        return "no rule selected this row"
-
-    # One line per value a rule set, flagged when a later rule replaced it.
-    lines: list[tuple[str, str, bool]] = []
-    for step in outcome.steps:
-        for field, value in step.sets.items():
-            won = outcome.decided_by[field] == step.rule and outcome.values[field] == value
-            lines.append((step.rule, f"{field} = {value!r}", won))
-        if not step.sets:
-            lines.append((step.rule, "(sets nothing)", True))
-
-    # Align the columns on the longest rule path and value.
-    rule_width  = max(len(rule) for rule, _, _ in lines)
-    value_width = max(len(text) for _, text, _ in lines)
-    return "\n".join(
-        f"{rule:<{rule_width}}  {text:<{value_width}}{'' if won else '   (overridden)'}".rstrip()
-        for rule, text, won in lines
-    )
-
-
-def _walk(rules: tuple[Rule, ...], row: Row, parent: str, steps: list[Step]) -> None:
-    """Depth first, in file order. A rule that rejects the row hides its children too."""
+def _cascade(rules: tuple[Rule, ...], frame: pd.DataFrame, selected: Positions, parent: str,
+             columns: Columns, trail: bool, chain: bool) -> None:
+    """Rule by rule, in file order. `selected` holds the positions of the rows the parent picked."""
 
     for rule in rules:
-        if not rule.selects(row):
-            continue
-
-        # Record the rule under its full path, then let its children refine the decision.
         path = f"{parent}{PATH_SEPARATOR}{rule.name}" if parent else rule.name
-        steps.append(Step(rule=path, sets=rule.apply))
-        _walk(rule.rules, row, path, steps)
+
+        # Keep the parent's rows that this rule selects. When chaining, conditions also see
+        # the columns written so far.
+        picked = selected[rule.mask(frame, selected, columns if chain else {})]
+        log.debug("%s picked %d of %d rows", path, len(picked), len(selected))
+
+        # Set its values on them, overriding earlier rules, and name the rule if asked.
+        for name, value in rule.apply.items():
+            _column(columns, name, frame)[picked] = value
+            if trail:
+                _column(columns, name + TRAIL_SUFFIX, frame)[picked] = path
+
+        # Its children only see the rows it picked.
+        _cascade(rule.rules, frame, picked, path, columns, trail, chain)
+
+
+def _column(columns: Columns, name: str, frame: pd.DataFrame) -> npt.NDArray[np.object_]:
+    """The column the rules write under `name`, created on first use.
+
+    It starts from the frame's own column if there is one, so rows no rule picks keep their value."""
+
+    if name not in columns:
+        if name in frame.columns:
+            columns[name] = frame[name].to_numpy(dtype=np.object_, copy=True)
+        else:
+            columns[name] = np.full(len(frame), None, dtype=np.object_)
+    return columns[name]
