@@ -28,7 +28,11 @@ def apply(ruleset: RuleSet, frame: pd.DataFrame, trail: bool = False) -> pd.Data
 
     With `trail`, each column set by the rules gets a `<column>__rule` column next to it, naming
     the rule that set each value by its full path, e.g. `long contracts|debug`. Rows no rule
-    touched are left empty (NaN)."""
+    touched are left empty (NaN).
+
+    Why separate columns, not writes into the frame: conditions must keep reading the input, so
+    one rule's values can't change which rows another rule picks (unless the file asks to chain),
+    and the caller's frame stays untouched."""
 
     # Run the cascade on every row, writing into separate columns.
     columns: Columns = {}
@@ -43,7 +47,10 @@ def apply(ruleset: RuleSet, frame: pd.DataFrame, trail: bool = False) -> pd.Data
 
 def _cascade(rules: tuple[Rule, ...], frame: pd.DataFrame, selected: Positions, parent: str,
              columns: Columns, trail: bool, chain: bool) -> None:
-    """Rule by rule, in file order. `selected` holds the positions of the rows the parent picked."""
+    """Rule by rule, in file order. `selected` holds the positions of the rows the parent picked.
+
+    Why rule by rule on sets of rows: each rule only looks at its parent's rows, the way the
+    policy reads. Why positions, not index labels: a repeated label would write to the wrong rows."""
 
     for rule in rules:
         path = f"{parent}{PATH_SEPARATOR}{rule.name}" if parent else rule.name

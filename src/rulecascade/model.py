@@ -70,7 +70,10 @@ class Condition:
 
         Only this condition's column is read, for those rows. If the rules already wrote that
         column (`written`, when chaining), it's read from there instead of from the frame. A column
-        found in neither counts as empty."""
+        found in neither counts as empty.
+
+        Why one column for the parent's rows only: tables can be huge, and this never copies the
+        whole frame for a rule."""
 
         if self.field in written:
             values = pd.Series(written[self.field][rows], dtype=object)
@@ -191,7 +194,11 @@ def _rule(data: object, where: str) -> Rule:
 
 
 def _condition(field: str, spec: object, where: str) -> Condition:
-    # No shorthand for `include`: a bare value or list gets a hint instead of a guess.
+    """One condition, from the spec under a field name in `when`.
+
+    Why no shorthand for `include`: with one way to write a condition, people who aren't
+    developers always see what a rule does with its values. A bare value or list gets a hint."""
+
     if not _is_dict(spec):
         raise RuleError(f"{where}: expected one of {', '.join(CONDITION_KEYS)} with a list under it, got {spec!r}")
 
