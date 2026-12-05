@@ -1,0 +1,62 @@
+# How long customer data is kept, on which storage, and whether it's backed up.
+# Rules run from top to bottom. A later rule wins over an earlier one, and a rule
+# nested under another only sees the datasets of that rule.
+
+rules:
+  # Every dataset starts here, unless a rule below says otherwise.
+  - name: default
+    apply:
+      keep_months: 3
+      storage: hot
+      backup: false
+
+  # These customers signed for a longer retention.
+  - name: long contracts
+    when:
+      customer:
+        include:
+          - beta-fab
+          - delta-chips
+    apply:
+      keep_months: 12
+    rules:
+      # Except for data from debug builds (product name ending in -dbg).
+      - name: debug
+        when:
+          product:
+            match:
+              - "-dbg$"
+        apply:
+          keep_months: 3
+
+  # Raw data is big, so it's kept for a short time on cheaper storage.
+  - name: raw
+    when:
+      kind:
+        include:
+          - raw
+    apply:
+      keep_months: 1
+      storage: cold
+    rules:
+      # One customer is audited and needs its raw data for longer,
+      # except from debug builds.
+      - name: audited
+        when:
+          customer:
+            include:
+              - delta-chips
+          product:
+            match_not:
+              - "-dbg$"
+        apply:
+          keep_months: 6
+
+  # Everyone gets backups, except customers still on a trial.
+  - name: backups
+    when:
+      customer:
+        exclude:
+          - gamma-wafers
+    apply:
+      backup: true
