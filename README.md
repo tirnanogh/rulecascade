@@ -281,9 +281,9 @@ choices that came out of it.
 - **Every value says which rule set it.** The trail columns name the deciding rule by its full
   path, which the old version couldn't. Claude also wrote an `explain()` that listed every
   override for one row. I dropped it, since the trail covers what people ask.
-- **The engine keeps my original's shape.** Claude's first engine matched the spec and passed
-  every test. I could follow it, but it didn't sit right with me, and stepping through a test in
-  the debugger showed why. It went row by row, which isn't how I think about the problem. I asked
+- **The engine keeps my original's shape.** Claude's first engine matched the spec. It passed
+  every test, and the example notebook ran on realistic data. I could follow the code, but it
+  didn't sit right with me, and stepping through a test in the debugger showed why. It went row by row, which isn't how I think about the problem. I asked
   for the shape I had, rule by rule on sets of rows, each child seeing only its parent's rows.
   Tests check what the code does, not how, so I wrote the how into CLAUDE.md as well. More in
   [docs/mental-map.md](docs/mental-map.md).
