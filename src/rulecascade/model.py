@@ -75,26 +75,47 @@ class Condition:
         Why one column for the parent's rows only: tables can be huge, and this never copies the
         whole frame for a rule."""
 
+        # From the column the rules wrote: `[rows]` picks those positions in the numpy array,
+        # and the Series wrapper gives it the same methods as a frame column (`isin`, `str`...).
         if self.field in written:
             values = pd.Series(written[self.field][rows], dtype=object)
+
+        # From the frame: `iloc` picks rows by position, not by index label.
         elif self.field in frame.columns:
             values = frame[self.field].iloc[rows]
+
+        # Nowhere: one empty value per row.
         else:
             values = pd.Series([None] * len(rows), dtype=object)
 
+        # Start with every row kept, one True per row. Each test below can only drop rows,
+        # since `&=` is an AND, row by row.
         keep = np.ones(len(rows), dtype=np.bool_)
+
+        # `isin` says, per row, whether the value is in the list. `to_numpy` drops the index,
+        # so it lines up with `keep` by position, not by label.
         if self.include:
             keep &= values.isin(self.include).to_numpy()
+
+        # The same test, flipped by `~` (NOT): keep the rows whose value isn't in the list.
         if self.exclude:
             keep &= ~values.isin(self.exclude).to_numpy()
 
         # Regex conditions only apply to values that exist: a missing value matches nothing,
         # and does not count as "not matching" either.
         if self.match or self.match_not:
-            text  = values.astype(str)
+
+            # Patterns read text, so turn every value into text (5 becomes "5").
+            text = values.astype(str)
+
+            # Drop the missing values: `notna` is True where there is a value (not None or NaN).
             keep &= values.notna().to_numpy()
+
+            # Keep the rows where at least one pattern is found.
             if self.match:
                 keep &= _any_match(text, self.match)
+
+            # Keep the rows where no pattern is found, `~` flipping the test.
             if self.match_not:
                 keep &= ~_any_match(text, self.match_not)
 
@@ -113,7 +134,10 @@ class Rule:
     def mask(self, frame: pd.DataFrame, rows: Positions, written: Columns) -> Mask:
         """Which of `rows` (positions in `frame`) the rule selects: all its conditions must agree."""
 
+        # Start with every row kept, one True per row, so a rule without `when` selects them all.
         keep = np.ones(len(rows), dtype=np.bool_)
+
+        # Each condition can only drop rows, since `&=` is an AND, row by row.
         for condition in self.conditions:
             keep &= condition.mask(frame, rows, written)
         return keep
@@ -122,7 +146,12 @@ class Rule:
 def _any_match(text: "pd.Series[str]", patterns: tuple[re.Pattern[str], ...]) -> Mask:
     """Rows whose text contains a match for at least one of the patterns."""
 
+    # Start with no row found, one False per row. Each pattern can only add rows,
+    # since `|=` is an OR, row by row.
     hits = np.zeros(len(text), dtype=np.bool_)
+
+    # `str.contains` says, per row, whether the pattern is found anywhere in the text (a search,
+    # not a full match). `to_numpy` drops the index, so it lines up with `hits` by position.
     for pattern in patterns:
         hits |= text.str.contains(pattern).to_numpy(dtype=np.bool_)
     return hits

@@ -34,11 +34,13 @@ def apply(ruleset: RuleSet, frame: pd.DataFrame, trail: bool = False) -> pd.Data
     one rule's values can't change which rows another rule picks (unless the file asks to chain),
     and the caller's frame stays untouched."""
 
-    # Run the cascade on every row, writing into separate columns.
+    # Run the cascade on every row, writing into separate columns. `np.arange` gives the
+    # positions of all the rows, 0, 1, 2...
     columns: Columns = {}
     _cascade(ruleset.rules, frame, np.arange(len(frame)), "", columns, trail, ruleset.chain)
 
-    # Add them to a copy of the frame, with the narrowest type that fits (3 stays an int).
+    # Add them to a copy of the frame. The Series takes the frame's index, so each value lands on
+    # its own row, and `infer_objects` picks the narrowest type that fits (3 stays an int).
     result = frame.copy()
     for name, values in columns.items():
         result[name] = pd.Series(values, index=frame.index).infer_objects()
@@ -55,12 +57,14 @@ def _cascade(rules: tuple[Rule, ...], frame: pd.DataFrame, selected: Positions, 
     for rule in rules:
         path = f"{parent}{PATH_SEPARATOR}{rule.name}" if parent else rule.name
 
-        # Keep the parent's rows that this rule selects. When chaining, conditions also see
-        # the columns written so far.
+        # Keep the parent's rows that this rule selects. The mask has one True/False per
+        # position in `selected`, and indexing with it keeps the positions where it's True.
+        # When chaining, conditions also see the columns written so far.
         picked = selected[rule.mask(frame, selected, columns if chain else {})]
         log.debug("%s picked %d of %d rows", path, len(picked), len(selected))
 
         # Set its values on them, overriding earlier rules, and name the rule if asked.
+        # Assigning through an array of positions writes all those rows at once.
         for name, value in rule.apply.items():
             _column(columns, name, frame)[picked] = value
             if trail:
@@ -76,8 +80,13 @@ def _column(columns: Columns, name: str, frame: pd.DataFrame) -> npt.NDArray[np.
     It starts from the frame's own column if there is one, so rows no rule picks keep their value."""
 
     if name not in columns:
+
+        # A copy of the frame's column, so the frame isn't changed. Plain objects, so a rule can
+        # write any value (text into a column of numbers, for instance).
         if name in frame.columns:
             columns[name] = frame[name].to_numpy(dtype=np.object_, copy=True)
+
+        # A new column, empty (None) on every row.
         else:
             columns[name] = np.full(len(frame), None, dtype=np.object_)
     return columns[name]
