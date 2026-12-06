@@ -27,6 +27,49 @@ rules:
     assert message == "rules[0] 'magazines'.when.kind: unknown key 'mach' (did you mean 'match'?)"
 
 
+def test_when_written_twice_is_an_error_with_both_lines() -> None:
+    """YAML would keep only the second `when`, dropping the first one's conditions."""
+    message = error("""rules:
+  - name: audited
+    when:
+      kind:
+        include:
+          - raw
+    when:
+      customer:
+        include:
+          - delta-chips
+""")
+    assert message == (
+        "rules[0] 'audited': key 'when' is written twice (lines 3 and 7). "
+        "Only the last one would count, so write it once with everything under it."
+    )
+
+
+def test_field_written_twice_in_when_is_an_error() -> None:
+    message = error("""rules:
+  - name: default
+  - name: long contracts
+    when:
+      customer:
+        include:
+          - beta-fab
+      customer:
+        exclude:
+          - gamma-wafers
+""")
+    assert message.startswith("rules[1] 'long contracts'.when: key 'customer' is written twice (lines 5 and 8)")
+
+
+def test_rules_written_twice_at_the_top_is_an_error() -> None:
+    message = error("""rules:
+  - name: a
+rules:
+  - name: b
+""")
+    assert message.startswith("file: key 'rules' is written twice (lines 1 and 3)")
+
+
 def test_unknown_rule_key_lists_the_allowed_ones_when_nothing_is_close() -> None:
     message = error("""
 rules:

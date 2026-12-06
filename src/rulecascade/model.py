@@ -180,6 +180,9 @@ def load(path: str | Path) -> RuleSet:
 def loads(text: str) -> RuleSet:
     """Load and validate rules from YAML text."""
 
+    # Refuse a key written twice first: loading would keep the last one without a word.
+    _check_duplicates(yaml.compose(text), "")
+
     data: object = yaml.safe_load(text)
     top          = _mapping(data, "file")
     _check_keys(top, FILE_KEYS, "file")
@@ -283,6 +286,49 @@ def _list(data: object, where: str) -> list[object]:
     if _is_list(data):
         return data
     raise RuleError(f"{where}: expected a list, got {type(data).__name__}")
+
+
+def _check_duplicates(node: yaml.Node | None, where: str) -> None:
+    """Raise if a key is written twice in the same block, naming the key, both lines and where.
+
+    Why: YAML loading keeps the last of two equal keys, so a second `when` in a rule would
+    silently replace the first. This reads the parsed YAML tree, before it becomes data, because
+    only the tree still has both keys and their lines."""
+
+    # A list: check each item, with the rule's name in the path when the item has one.
+    if isinstance(node, yaml.SequenceNode):
+        items: list[yaml.Node] = node.value
+        for i, item in enumerate(items):
+            _check_duplicates(item, f"{where}[{i}]{_name_in(item)}")
+
+    # A mapping: remember the line of each key, and stop at the first one seen twice.
+    elif isinstance(node, yaml.MappingNode):
+        pairs: list[tuple[yaml.Node, yaml.Node]] = node.value
+        lines: dict[str, int] = {}
+        for key, value in pairs:
+            if not isinstance(key, yaml.ScalarNode):
+                continue
+            name: str = key.value
+            line      = key.start_mark.line + 1
+            if name in lines:
+                raise RuleError(
+                    f"{where or 'file'}: key {name!r} is written twice (lines {lines[name]} and {line}). "
+                    f"Only the last one would count, so write it once with everything under it."
+                )
+            lines[name] = line
+            _check_duplicates(value, f"{where}.{name}" if where else name)
+
+
+def _name_in(node: yaml.Node) -> str:
+    """The `name` of a rule given as a YAML tree, as ` 'name'` for an error path, or ''."""
+
+    if isinstance(node, yaml.MappingNode):
+        pairs: list[tuple[yaml.Node, yaml.Node]] = node.value
+        for key, value in pairs:
+            if isinstance(key, yaml.ScalarNode) and key.value == "name" and isinstance(value, yaml.ScalarNode):
+                name: str = value.value
+                return f" {name!r}"
+    return ""
 
 
 def _check_keys(raw: dict[str, object], allowed: tuple[str, ...], where: str) -> None:
