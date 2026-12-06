@@ -2,8 +2,7 @@
 
 I think the hard part of coding with AI isn't writing the code. It's keeping a mental map of
 it. In a team, that map is the knowledge built over years, the kind you lose when people leave.
-Designing and debugging build it most. Coding builds it too, depending on how many decisions I
-take while writing, and I often take some. This project is a miniature case.
+This project is a miniature case.
 
 ## What happened
 
@@ -51,11 +50,10 @@ down at the start.
 
 - AI is an amplifier. I've seen it many times. With my map written down, it speeds me up.
   Without it, it amplifies its own choices, and I spend the time steering back.
-- It shines on code I could write but don't care about, like a CI workflow file. It's long and
-  standard. What CI checks, and when a change counts as done, is in my map. The YAML that runs
-  it isn't.
 - I delegate to AI the way I mentored juniors. I give the what in detail, let them choose the
-  how, and keep track of the steps that matter. Here the how of the engine mattered, and it
-  wasn't in what I gave.
+  how, and keep track of the steps that matter. Here the engine's how mattered to me, but I
+  hadn't put it in my instructions, so Claude chose its own.
 - Debugging one well-chosen test is my quickest way to check AI code against my map.
-- When the shape matters, it goes in the spec, not only the behaviour.
+- Should I have cared about the how at all? Here I think so, but it's an open question. Next
+  time, I'd write the shape into the spec when it matters. The hard part is knowing beforehand
+  when it does.
