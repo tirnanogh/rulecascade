@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   ci:
-    uses: tirnanogh/python-ci/.github/workflows/python-ci.yml@4a2f2cfe91b6b56f685f178f8d85325410fa337e  # v1.4.0
+    uses: tirnanogh/python-ci/.github/workflows/python-ci.yml@2025bb50da7fc2ea8ea54485d536c6d35d1a94ac  # v1.5.0
 
   # The agent, on a Renovate PR whose build fails
   fix:
@@ -25,7 +25,7 @@ jobs:
       pull-requests: write
       actions: read
       id-token: write
-    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@4a2f2cfe91b6b56f685f178f8d85325410fa337e  # v1.4.0
+    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@2025bb50da7fc2ea8ea54485d536c6d35d1a94ac  # v1.5.0
     with:
       trigger: ci-failure
     secrets:
