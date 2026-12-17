@@ -6,13 +6,22 @@ on:
   push:
     branches: [main]
   pull_request:
+  # main against the latest advisories, even when nobody pushed
+  schedule:
+    - cron: "0 6 * * 1"
+  # The "Run workflow" button
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   ci:
-    uses: tirnanogh/python-ci/.github/workflows/python-ci.yml@30631d2e6c62a26fe25c9f88dc5c7da0c7379e17  # v1.6.0
+    # pull-requests: read lets the audit see the accept-vulnerability label
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: tirnanogh/python-ci/.github/workflows/python-ci.yml@6469cf73dbcb4317daa4ccb3af72b88c8e4c5cf2  # v2.0.0
 
   # The agent, on a Renovate PR whose build fails
   fix:
@@ -25,7 +34,7 @@ jobs:
       pull-requests: write
       actions: read
       id-token: write
-    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@30631d2e6c62a26fe25c9f88dc5c7da0c7379e17  # v1.6.0
+    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@6469cf73dbcb4317daa4ccb3af72b88c8e4c5cf2  # v2.0.0
     with:
       trigger: ci-failure
     secrets:
