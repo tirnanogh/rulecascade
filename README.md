@@ -1,5 +1,7 @@
 # rulecascade
 
+[![CI](https://github.com/tirnanogh/rulecascade/actions/workflows/ci.yml/badge.svg)](https://github.com/tirnanogh/rulecascade/actions/workflows/ci.yml)
+
 **Nested YAML rules that set values on table rows, from general to specific, with an audit trail
 of which rule set what.**
 
