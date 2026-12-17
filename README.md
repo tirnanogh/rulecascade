@@ -201,6 +201,12 @@ It's a good fit for the exceptions contracts are full of. One customer negotiate
 retention, another is still on a trial, one product line has its own terms. Each exception is a
 named rule, and the trail shows which one applies to which row.
 
+It's also a good format between an AI and a person. People state a policy in plain words, like
+"12 months of retention for this customer, but not for this product". Plain text leaves the edges
+open, like what that product gets instead. An AI can draft the nested rules, where each exception
+is explicit, and a person reviews the YAML diff. The trail then shows, on real data, which rule
+set each value.
+
 More generally, anywhere a value has a default and exceptions that depend on several fields:
 
 - **Data retention** per customer, product or data kind (the original use)
@@ -284,8 +290,10 @@ notebooks. It modelled how long data was kept, per customer and per product, wit
 top of exceptions, since the real values were only set ad hoc in an app. Non-tech people edited the rules, and the notebook did the rest. It worked on
 pandas DataFrames and fit in under fifty lines.
 
-For this version, I set the direction and Claude Code wrote most of the code. These are the
-choices that came out of it.
+For this version, I set the direction and Claude Code wrote most of the code. The README, the
+example notebook and the tests are the spec, and I own them closely. I only skim the
+implementation. I check it through its comments and docstrings, and through the debugger when
+something doesn't sit right. These are the choices that came out of it.
 
 - **The niche stays small.** Filtering and setting values, nothing else. No query language and
   no complex chained decisions, because the people editing the rules aren't developers. I did
@@ -297,7 +305,7 @@ choices that came out of it.
   what the tool is best at.
 - **Mistakes are caught on load.** Claude proposed validating rule files into typed objects,
   with a suggestion for a misspelt key, so a typo can't turn into a condition that quietly does
-  nothing.
+  nothing. That matters even more when an AI drafts the rules.
 - **Audit features, reviewed.** Claude added several ways to see which rule set what. I reviewed
   them and removed the ones we didn't need. What's left is the trail, a column next to each
   value naming the rule that set it by its full path, which my old version couldn't do. An
