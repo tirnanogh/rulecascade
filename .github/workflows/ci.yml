@@ -1,26 +1,32 @@
 name: CI
 
+# Lint, types, tests and known vulnerabilities, from the shared python-ci workflow.
+# The pyright level, ruff rules and pytest options stay in pyproject.toml.
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.13", "3.14"]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
-        with:
-          python-version: ${{ matrix.python }}
-      - run: uv sync
-      - name: Lint
-        run: uv run ruff check
-      - name: Types (pyright strict)
-        run: uv run pyright
-      - name: Tests
-        run: uv run pytest
+  ci:
+    uses: tirnanogh/python-ci/.github/workflows/python-ci.yml@0fc2a670f2e2e4fc84059a50e8949e9c26262de1  # v1.0.0
+
+  # The agent, on a Renovate PR whose build fails
+  fix:
+    needs: ci
+    if: >-
+      failure() && github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'renovate[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      id-token: write
+    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@0fc2a670f2e2e4fc84059a50e8949e9c26262de1  # v1.0.0
+    with:
+      trigger: ci-failure
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

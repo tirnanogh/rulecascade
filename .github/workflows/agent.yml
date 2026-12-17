@@ -1,0 +1,27 @@
+name: Agent
+
+# Label triggers for the python-ci agent. A separate file on purpose: a CI run started by a
+# label would skip its jobs, and a skipped job counts as passing for a required check.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  # A new major gets a summary, needs-agent asks for a full run
+  agent:
+    if: >-
+      github.event.label.name == 'needs-agent' ||
+      (github.event.label.name == 'major' && github.event.pull_request.user.login == 'renovate[bot]')
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      id-token: write
+    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@0fc2a670f2e2e4fc84059a50e8949e9c26262de1  # v1.0.0
+    with:
+      trigger: ${{ github.event.label.name == 'major' && 'summary' || 'label' }}
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

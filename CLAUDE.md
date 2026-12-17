@@ -25,7 +25,7 @@ Nested rules, written in YAML, that set values on the rows of a table.
 ## Environment
 
 - Python is managed by **uv**: always `uv run <cmd>`, never bare `python`/`pip`.
-  Add dependencies with `uv add` (or `uv add --group dev`), never by hand. `uv.lock` is local only (not committed).
+  Add dependencies with `uv add` (or `uv add --group dev`), never by hand. `uv.lock` is committed so Renovate can propose updates. It only pins CI, users get versions from the ranges in `pyproject.toml`.
 - Work happens on the developer's own machine with the project `.venv`.
   `.devcontainer/` is an optional extra. Don't assume you are inside it.
 

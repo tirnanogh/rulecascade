@@ -343,6 +343,9 @@ cd examples
 uv run jupyter nbconvert --to notebook --execute --inplace retention.ipynb
 ```
 
+CI and dependency updates come from [python-ci](https://github.com/tirnanogh/python-ci), shared with my other projects. Every build runs lint,
+types, tests and a check for known vulnerabilities, and Renovate proposes each update.
+
 An optional devcontainer (VS Code *Reopen in Container*, or GitHub Codespaces) is also provided.
 
 ## License

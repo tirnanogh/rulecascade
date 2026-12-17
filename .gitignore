@@ -10,4 +10,3 @@ dist/
 htmlcov/
 
 # Libraries: versions come from the ranges in pyproject.toml; the lock file stays local.
-uv.lock
