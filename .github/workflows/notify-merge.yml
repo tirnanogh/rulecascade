@@ -1,0 +1,16 @@
+name: Notify merge
+
+# Emails the assignees of renovate.json when a Renovate PR is merged, with what changed.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: tirnanogh/python-ci/.github/workflows/notify-merge.yml@b6fc416927f78cd03deb51f1577944c46d414d47  # v2.1.0
