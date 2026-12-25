@@ -57,3 +57,5 @@ down at the start.
 - Should I have cared about the how at all? Here I think so, but it's an open question. Next
   time, I'd write the shape into the spec when it matters. The hard part is knowing beforehand
   when it does.
+- Later view (December 2026): I now think changing the engine was probably the wrong choice,
+  because the project is really small.
