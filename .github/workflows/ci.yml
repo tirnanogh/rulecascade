@@ -21,7 +21,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: tirnanogh/python-ci/.github/workflows/python-ci.yml@4318365a5e04c0fe2e98eba3538286664a2de67f  # v3.0.0
+    uses: tirnanogh/python-ci/.github/workflows/python-ci.yml@07643a01e6b3a11aaae6ecdbda7be8bc3895910e  # v3.0.1
     # The explain job below decides on a known vulnerability. Never one without the other.
     with:
       agent-decides: true
@@ -37,7 +37,7 @@ jobs:
       pull-requests: write
       actions: read
       id-token: write
-    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@4318365a5e04c0fe2e98eba3538286664a2de67f  # v3.0.0
+    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@07643a01e6b3a11aaae6ecdbda7be8bc3895910e  # v3.0.1
     with:
       trigger: ci-failure
     secrets:
@@ -51,6 +51,6 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    uses: tirnanogh/python-ci/.github/workflows/explain-audit.yml@4318365a5e04c0fe2e98eba3538286664a2de67f  # v3.0.0
+    uses: tirnanogh/python-ci/.github/workflows/explain-audit.yml@07643a01e6b3a11aaae6ecdbda7be8bc3895910e  # v3.0.1
     secrets:
       claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
