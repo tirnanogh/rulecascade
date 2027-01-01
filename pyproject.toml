@@ -62,3 +62,13 @@ typeCheckingMode = "strict"
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
 xfail_strict = true
+
+[[tool.python-ci.audit.ignore]]
+id = "GHSA-g75f-g53v-794x"
+reason = "Dev-only bleach via nbconvert. linkify(parse_email) is never called. No fix published yet."
+until = 2027-01-31
+
+[[tool.python-ci.audit.ignore]]
+id = "CVE-2026-137940"
+reason = "Dev-only pillow via matplotlib. ImageMath is never called. Fix merged, due in 13.1.0."
+until = 2027-01-03
