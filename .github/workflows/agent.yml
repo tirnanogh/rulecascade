@@ -20,7 +20,7 @@ jobs:
       pull-requests: write
       actions: read
       id-token: write
-    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@4318365a5e04c0fe2e98eba3538286664a2de67f  # v3.0.0
+    uses: tirnanogh/python-ci/.github/workflows/fix-pr.yml@07643a01e6b3a11aaae6ecdbda7be8bc3895910e  # v3.0.1
     with:
       trigger: ${{ github.event.label.name == 'major' && 'summary' || 'label' }}
     secrets:
