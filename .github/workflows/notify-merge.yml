@@ -13,4 +13,4 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: tirnanogh/python-ci/.github/workflows/notify-merge.yml@534bde6e46bdde4d1acca60298496a4ed6d0488a  # v2.2.0
+    uses: tirnanogh/python-ci/.github/workflows/notify-merge.yml@4318365a5e04c0fe2e98eba3538286664a2de67f  # v3.0.0
