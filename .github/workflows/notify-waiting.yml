@@ -1,0 +1,17 @@
+name: Notify waiting
+
+# When Renovate assigns a PR to someone, comments what waits for them and why.
+on:
+  pull_request:
+    types: [assigned]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: write
+    uses: tirnanogh/python-ci/.github/workflows/notify-waiting.yml@4318365a5e04c0fe2e98eba3538286664a2de67f  # v3.0.0
